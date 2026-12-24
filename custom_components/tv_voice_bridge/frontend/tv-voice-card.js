@@ -202,12 +202,19 @@ export class TVVoiceCard extends HTMLElement {
       });
       if (epoch !== this._epoch) { media.getTracks().forEach(track => track.stop()); return; }
       this._media = media;
+      // iOS refuses resume() on a touch pointerdown (not yet a user activation) and
+      // leaves it pending, but allows it once the page is capturing: ask again now.
       let resumeTimer;
+      let resumeRetry;
       try {
-        await Promise.race([resume, new Promise((_, reject) => {
+        await new Promise((resolve, reject) => {
+          const retry = () => context.resume().then(resolve, () => {});
+          resume.then(resolve, () => {});
+          retry();
+          resumeRetry = setInterval(retry, 250);
           resumeTimer = setTimeout(() => reject(coded('audio_blocked')), 4000);
-        })]);
-      } finally { clearTimeout(resumeTimer); }
+        });
+      } finally { clearTimeout(resumeTimer); clearInterval(resumeRetry); }
       if (epoch !== this._epoch) return;
       if (!context.audioWorklet || !window.AudioWorkletNode) throw coded('browser_unsupported');
       await context.audioWorklet.addModule(new URL('./pcm-worklet.js', import.meta.url));

@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.3.2 — 2026-12-23
+
+- Fix intermittent "The browser blocked audio" on iPhone and iPad: iOS refuses to start audio on a touch press, so the card now asks again once the microphone is live.
+
 ## 1.3.1 — 2026-10-25
 
 - README: a My Home Assistant button opens the repository in HACS in one click.

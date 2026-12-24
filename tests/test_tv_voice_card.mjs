@@ -512,6 +512,22 @@ for (const key of [' ', 'Enter']) {
   window.AudioContext = AudioContext;
   getUserMedia = async () => makeMedia();
 }
+// Audio context blocked until the microphone is live (iOS touch press).
+// Leaves resume() pending until getUserMedia has resolved, as WebKit does.
+// Verifies: the card asks again once capturing and starts recording.
+{
+  let capturing = false;
+  window.AudioContext = class extends AudioContext {
+    resume() { return capturing ? Promise.resolve() : new Promise(() => {}); }
+  };
+  getUserMedia = async () => { capturing = true; return makeMedia(); };
+  const { card } = create();
+  const started = card._start(); await flush();
+  assert.equal(card._state, 'recording', 'resume() is retried once the microphone is live');
+  await started; await card._stop(true);
+  window.AudioContext = AudioContext;
+  getUserMedia = async () => makeMedia();
+}
 // Translations.
 // Verifies: Italian and English have the same keys; an unsupported language (fr-FR)
 // falls back to English; Italian strings interpolate seconds and limit.
